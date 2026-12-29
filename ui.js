@@ -35,41 +35,42 @@ const say = t => { msg = t; $('msg').textContent = t; };
 const coins = n => `${n} coin${n === 1 ? '' : 's'}`;
 function render() {
   if (!G) return;
-  $('rivals').innerHTML = G.players.map((pl, p) => p ? `<button class="rival ${G.turn === p ? 'on' : ''}" data-p="${p}" aria-label="Look at ${pl.name}'s table"><span class="who">${avatar(pl)}<span><span class="nick">${pl.name}</span><small>${pl.hand.length} in hand</small><small>${coins(E.sum(pl.bank))}</small></span></span><span class="minis">${E.KEYS.filter(s => pl.st[s]).map(s => `<span class="mini ${E.doneOn(pl, s) ? 'done' : ''}" style="--c:${S[s].color}">${Array.from({ length: Math.max(S[s].size, pl.st[s].length) }, (_, i) => `<i class="${i < pl.st[s].length ? 'f' : ''}"></i>`).join('')}</span>`).join('')}</span></button>` : '').join('');
+  const spread = (n, i, step, max) => (i - (n - 1) / 2) * Math.min(step, max / n);
+  $('rivals').innerHTML = G.players.map((pl, p) => p ? `<button class="rival ${G.turn === p ? 'on' : ''}" data-p="${p}" aria-label="Look at ${pl.name}'s table. ${pl.hand.length} cards in hand, ${coins(E.sum(pl.bank))}"><span class="who"><span class="tile">${avatar(pl)}<span class="purse">${E.sum(pl.bank)}</span></span><span class="backs">${pl.hand.slice(0, 9).map((_, i, a) => Art.card(null, { attr: `data-r="${spread(a.length, i, 9, 50).toFixed(1)}"` })).join('')}</span></span><span class="nick">${pl.name}</span><span class="minis">${E.KEYS.filter(s => pl.st[s]).map(s => `<span class="mini ${E.doneOn(pl, s) ? 'done' : ''}" style="--c:${S[s].color}">${Array.from({ length: Math.max(S[s].size, pl.st[s].length) }, (_, i) => `<i class="${i < pl.st[s].length ? 'f' : ''}"></i>`).join('')}</span>`).join('')}</span></button>` : '').join('');
+  $('rivals').querySelectorAll('[data-r]').forEach(c => c.style.setProperty('--r', c.dataset.r + 'deg'));
   $('deck').innerHTML = Art.card(null) + `<b>${G.deck.length}</b>`;
-  const top = G.discard[G.discard.length - 1];
-  $('discard').innerHTML = top ? Art.card(top) : '';
+  $('discard').innerHTML = G.discard.slice(-4).map(c => Art.card(c)).join('');
+  [...$('discard').children].forEach((c, i) => { const k = G.discard.slice(-4)[i].id; c.style.setProperty('--r', k * 47 % 44 - 22 + 'deg'); c.style.setProperty('--x', k * 13 % 11 - 5 + 'px'); c.style.setProperty('--y', k * 29 % 9 - 4 + 'px'); });
   $('msg').textContent = msg;
   const me = G.players[0], mv = turnDone ? E.moves(G, 0) : [];
-  $('mine').className = G.turn === 0 ? 'on' : '';
-  const streets = streetsHTML(me, mv);
-  $('mine').innerHTML = (streets || '<div class="empty">Your houses go here. Finish any three streets to win.</div>') + `<div id="bank"><b>${E.sum(me.bank)}</b><span>coins banked</span></div>`;
+  $('mine').className = Object.keys(me.st).length > 5 ? 'many' : '';
+  $('mine').innerHTML = streetsHTML(me, mv) || '<div class="empty">Build your streets here. Finish any three to win.</div>';
+  $('bank').innerHTML = `<b>${E.sum(me.bank)}</b><span>In your<br>bank</span>`;
   const hand = [...me.hand].sort((a, b) => rank(a) - rank(b)), opts = turnDone ? E.options(G, 0) : [];
-  $('hand').innerHTML = hand.map((c, i) => Art.card(c, { tag: 'button', cls: (sel === c.id ? 'sel ' : '') + (turnDone && !opts.some(o => o.id === c.id) ? 'no' : ''), attr: i ? 'data-lap' : '' })).join('');
+  $('hand').innerHTML = hand.map(c => Art.card(c, { tag: 'button', cls: (sel === c.id ? 'sel ' : '') + (turnDone && !opts.some(o => o.id === c.id) ? 'no' : '') })).join('');
   fan(); actions(opts);
 }
 const rank = c => ({ house: 0, wild: 10, rent: 20, act: 30, coin: 50 })[c.kind] + (c.kind === 'house' ? E.KEYS.indexOf(c.s) : c.kind === 'act' ? Object.keys(E.ACTS).indexOf(c.a) : c.v / 10);
-function fan() {
-  const cs = $('hand').children, w = cs[0]?.offsetWidth || 90, room = $('hand').clientWidth;
-  const gap = cs.length > 1 ? Math.min(6, (room - w) / (cs.length - 1) - w) : 0;
-  [...cs].forEach((c, i) => { c.style.marginLeft = i ? gap + 'px' : 0; });
+function fan(box = $('hand')) {
+  const cs = [...box.children], w = cs[0]?.offsetWidth || 90, n = cs.length, turn = Math.min(4, 26 / n);
+  const gap = n > 1 ? Math.min(-w * .16, (box.clientWidth - w * 1.15) / (n - 1) - w) : 0;
+  cs.forEach((c, i) => { const m = i - (n - 1) / 2; c.style.marginLeft = i ? gap + 'px' : 0; c.style.setProperty('--r', m * turn + 'deg'); c.style.setProperty('--y', m * m * turn * .55 + 'px'); });
 }
 function streetsHTML(pl, mv = []) {
   return E.KEYS.filter(s => pl.st[s]).map(s => {
-    const a = pl.st[s], ok = E.doneOn(pl, s), gaps = Math.max(0, S[s].size - a.length);
-    return `<div class="street ${ok ? 'done' : ''}"><div class="lots">${a.map(c => mv.some(m => m.id === c.id) ? `<button class="lot wild" data-move="${c.id}" aria-label="Move ${Art.label(c)}">${Art.facade(c, s, ok)}</button>` : `<div class="lot">${Art.facade(c, s, ok)}</div>`).join('')}${'<div class="lot gap"></div>'.repeat(gaps)}</div><b>${S[s].name}</b><span>Rent ${E.rentOf(pl, s)}${pl.attic[s] ? ', with attic' : ok ? '' : `, needs ${gaps}`}</span></div>`;
+    const a = pl.st[s], ok = E.doneOn(pl, s);
+    return `<div class="street ${ok ? 'done' : ''}" style="--d:${S[s].dark}"><div class="lots">${a.map(c => mv.some(m => m.id === c.id) ? Art.card(c, { tag: 'button', street: s, attr: `data-move="${c.id}"` }) : Art.card(c, { street: s })).join('')}${pl.attic[s] ? Art.card(pl.attic[s]) : ''}</div><span class="sign">${S[s].name}<small>${a.length} of ${S[s].size}, rent ${E.rentOf(pl, s)}</small></span></div>`;
   }).join('');
 }
 function actions(opts) {
   const box = $('acts');
-  if (!turnDone) { box.innerHTML = `<span class="hint">${G.turn ? `${name(G.turn)}'s turn` : ''}</span>`; return; }
+  if (!turnDone) { box.innerHTML = ''; return; }
   const me = G.players[0], c = me.hand.find(x => x.id === sel), mine = opts.filter(o => o.id === sel);
-  let h = `<span id="pips" role="img" aria-label="${G.left} plays left">${[1, 2, 3].map(i => `<i class="${i <= G.left ? 'f' : ''}"></i>`).join('')}</span>`;
+  let h = `<span class="tip">${c && G.left ? Art.about(c) : G.left ? 'Pick a card. Tap it twice to play it.' : 'No plays left'}</span><span class="btnrow"><span id="pips" role="img" aria-label="${G.left} plays left">${[1, 2, 3].map(i => `<i class="${i <= G.left ? 'f' : ''}"></i>`).join('')}</span>`;
   if (c && G.left) choices(c, mine).forEach((x, i) => { h += `<button data-c="${i}" class="${i ? '' : 'go'}">${x.label}</button>`; });
-  else h += `<span class="hint">${G.left ? 'Pick a card to play' : 'No plays left'}</span>`;
   if (E.done(me) === E.GOAL - 1 && !me.rung) h += '<button id="bell">Ring the bell!</button>';
   h += `<button id="end" class="${G.left ? '' : 'go'}">End turn</button>`;
-  box.innerHTML = h;
+  box.innerHTML = h + '</span>';
 }
 // Turn the engine's legal options for one card into a few buttons.
 function choices(c, opts) {
@@ -129,7 +130,7 @@ function chooseMany(title, note, cards, start, ready) { // cards: [{card, from}]
   });
 }
 const rules = () => dialog(`<h2>How to play</h2><p>Be the first to finish three streets.</p><ul><li>You draw 2 cards each turn, or 5 if your hand is empty. Then play up to 3.</li><li>Build houses, bank cards as coins, or play them for their effect. The number in the corner is what a card is worth.</li><li>You pay rivals from your bank and your streets, never from your hand. Nobody gives change.</li><li>Cat Burglar and House Swap only reach unfinished streets. Moving Van takes a finished one.</li><li>Hold a Guard Goose. When someone targets you, it can cancel the play. A goose can cancel a goose.</li><li>On your turn, tap an outlined house in your streets to move it for free.</li><li>With two streets finished, ring the bell before you end your turn. Forget, and a rival can catch you for ${E.SLIP} coins. You can catch them too.</li><li>You can keep ${E.HAND} cards at the end of a turn.</li></ul><h2>Rent by houses built</h2><div class="rents">${E.KEYS.map(s => `<div style="--c:${S[s].color}">${S[s].name}: ${S[s].rent.join(', ')}</div>`).join('')}</div><div class="btns"><button class="go" data-v="1">Got it</button></div>`);
-const inspect = p => { const pl = G.players[p]; return dialog(`<h2>${pl.name}'s table</h2><p>${pl.hand.length} cards in hand, ${coins(E.sum(pl.bank))} banked.</p><div style="background:#125f66;color:#fff;border-radius:16px;padding:14px;display:flex;flex-wrap:wrap;gap:14px 20px">${streetsHTML(pl) || 'No houses yet.'}</div><div class="btns"><button class="go" data-v="1">Close</button></div>`); };
+const inspect = p => { const pl = G.players[p]; return dialog(`<h2>${pl.name}'s table</h2><p>${pl.hand.length} cards in hand, ${coins(E.sum(pl.bank))} banked.</p><div class="town">${streetsHTML(pl) || 'No houses yet.'}</div><div class="btns"><button class="go" data-v="1">Close</button></div>`); };
 
 // ---- animation ----
 const spot = (p, zone) => (zone === 'deck' || zone === 'discard' ? $(zone) : p ? document.querySelector(`.rival[data-p="${p}"]`) : zone === 'hand' ? $('hand') : zone === 'bank' ? $('bank') : $('mine'))?.getBoundingClientRect();
@@ -143,6 +144,22 @@ async function fly(cards, a, b, hidden) {
     await Promise.race([el.animate([{ transform: at(a, .6, -8) }, { transform: at(b, .85, 5) }], { duration: 380, easing: 'cubic-bezier(.3,.7,.3,1)' }).finished, sleep(700)]);
     el.remove();
   }));
+}
+// A played card swoops up big in the middle, holds, then drops on the pile.
+async function spotlight(c, a, b, hold) {
+  if (calm || !a || !b) return;
+  sfx.card();
+  const t = document.createElement('div'); t.innerHTML = Art.card(c, { cls: 'fly' });
+  const el = t.firstChild; document.body.append(el);
+  const w = el.offsetWidth / 2, h = el.offsetHeight / 2, at = (x, y, s, d) => `translate(${x - w}px,${y - h}px) scale(${s}) rotate(${d}deg)`, big = Math.min(1.9, innerHeight * .5 / (h * 2));
+  const ms = 560 + hold, up = 300 / ms, mid = [innerWidth / 2, innerHeight * .44];
+  await Promise.race([el.animate([{ transform: at(a.left + a.width / 2, a.top + a.height / 2, .5, -14), easing: 'cubic-bezier(.2,1.3,.4,1)' }, { transform: at(...mid, big, 0), offset: up }, { transform: at(...mid, big, 0), offset: 1 - 260 / ms, easing: 'ease-in' }, { transform: at(b.left + b.width / 2, b.top + b.height / 2, .66, 12) }], { duration: ms, fill: 'forwards' }).finished, sleep(ms + 300)]);
+  el.remove();
+}
+function float(p, text) {
+  const r = spot(p, 'bank'); if (calm || !r) return;
+  const el = document.createElement('div'); el.className = 'float'; el.textContent = text; el.style.left = r.left + r.width / 2 + 'px'; el.style.top = r.top + r.height / 2 + 'px'; document.body.append(el);
+  el.animate([{ transform: 'translate(-50%,-50%) scale(.4)' }, { transform: 'translate(-50%,-90%) scale(1.15)', offset: .25 }, { transform: 'translate(-50%,-140%)', opacity: 0 }], { duration: 1100, fill: 'forwards' }); setTimeout(() => el.remove(), 1100);
 }
 async function splash(html, ms, confetti) {
   const C = E.KEYS.map(k => S[k].color);
@@ -165,8 +182,8 @@ const shows = {
   async draw({ p, cards }) { await fly(cards, spot(0, 'deck'), spot(p, 'hand'), p > 0); render(); },
   async build({ p, card, street }) { say(card.a ? `${does(p, 'add', 'adds')} an attic to ${S[street].name}.` : `${does(p, 'build', 'builds')} on ${S[street].name}.`); await fly([card], spot(p, 'hand'), spot(p, 'town')); render(); },
   async bank({ p, card }) { say(`${does(p, 'bank', 'banks')} ${coins(card.v)}.`); await fly([card], spot(p, 'hand'), spot(p, 'bank')); sfx.coin(); render(); },
-  async play(d) { say(playText(d)); await fly([d.card], spot(d.p, 'hand'), spot(0, 'discard')); render(); await sleep(d.p ? 700 : 200); },
-  async pay({ from: f, to, cards }) { say(`${does(f, 'pay', 'pays')} ${them(to)} ${E.sum(cards)}.`); await fly(cards, spot(f, 'bank'), spot(to, 'bank')); sfx.coin(); render(); await sleep(350); },
+  async play(d) { say(playText(d)); await spotlight(d.card, spot(d.p, 'hand'), spot(0, 'discard'), d.p ? 750 : 250); render(); await sleep(d.p ? 250 : 100); },
+  async pay({ from: f, to, cards }) { say(`${does(f, 'pay', 'pays')} ${them(to)} ${E.sum(cards)}.`); await fly(cards, spot(f, 'bank'), spot(to, 'bank')); sfx.coin(); render(); float(f, '-' + E.sum(cards)); float(to, '+' + E.sum(cards)); await sleep(450); },
   async broke({ p }) { say(`${does(p, 'have', 'has')} nothing to pay with.`); await sleep(600); },
   async take({ from: f, to, cards }) { say(`${does(to, 'take', 'takes')} ${cards.length > 1 ? 'a whole street' : 'a house'} from ${them(f)}.`); await fly(cards, spot(f, 'town'), spot(to, 'town')); render(); await sleep(400); },
   async goose({ p, against, card }) { say(`${does(p, 'loose', 'looses')} the goose on ${them(against)}!`); await fly([card], spot(p, 'hand'), spot(0, 'discard')); render(); sfx.honk(); await splash(Art.goose() + 'HONK!', 1150); },
@@ -374,7 +391,7 @@ $('code').onkeydown = e => { if (e.key === 'Enter' && !$('join').disabled) enter
 $('rejoin').onclick = () => connect(store.get().seat);
 $('mute').onclick = $('hush').onclick = () => { sound = !sound; store.set({ sound }); icon(); };
 $('rivals').onclick = e => { const b = e.target.closest('.rival'); if (b && $('veil').hidden) inspect(+b.dataset.p); };
-$('hand').onclick = e => { const b = e.target.closest('.card'); if (b && turnDone) { const id = +b.dataset.id; sel = sel === id ? null : id; sfx.card(); render(); } };
+$('hand').onclick = e => { const b = e.target.closest('.card'); if (b && turnDone) { const id = +b.dataset.id; if (sel === id && G.left) return $('acts').querySelector('[data-c]')?.click(); sel = id; sfx.card(); render(); } };
 $('mine').onclick = async e => {
   const b = e.target.closest('[data-move]'); if (!b || !turnDone) return;
   const o = await pickStreet('Move this house to', E.moves(G, 0).filter(m => m.id === +b.dataset.move)); if (o && turnDone) turnDone(o);
@@ -387,7 +404,10 @@ $('acts').onclick = async e => {
   if (o && turnDone) turnDone(o);
 };
 addEventListener('resize', () => G && fan());
-$('terrace').innerHTML = Art.terrace(); icon();
+document.fonts?.ready.then(() => G && fan());
+$('terrace').innerHTML = Art.terrace(); $('scene').innerHTML = Art.square(); icon();
+$('fan').innerHTML = [{ kind: 'coin', v: 5 }, { kind: 'house', s: 'teapot', n: 0, v: 2 }, { kind: 'act', a: 'goose', v: 4 }, { kind: 'house', s: 'plum', n: 1, v: 2 }, { kind: 'act', a: 'burglar', v: 3 }].map(c => Art.card(c)).join('');
+[...$('fan').children].forEach((c, i) => { c.style.setProperty('--r', (i - 2) * 9 + 'deg'); c.style.setProperty('--y', (i - 2) ** 2 * 5 + 'px'); });
 const was = store.get();
 const invite = /^#([a-z]{4})$/i.exec(location.hash)?.[1];
 if (invite) $('code').value = invite.toUpperCase();

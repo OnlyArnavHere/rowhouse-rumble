@@ -40,20 +40,72 @@ const Art = (() => {
   };
   faces.Pickle = `<circle cx="14" cy="13" r="8" fill="#7cbf45"/><circle cx="36" cy="13" r="8" fill="#7cbf45"/><ellipse cx="25" cy="29" rx="21" ry="17" fill="#7cbf45"/><circle cx="14" cy="12" r="4.500" fill="#fff"/><circle cx="36" cy="12" r="4.500" fill="#fff"/><circle cx="14" cy="12" r="2.300"/><circle cx="36" cy="12" r="2.300"/><path d="M13 31q12 9 24 0" fill="none" stroke="#14292c" stroke-width="3" stroke-linecap="round"/>`;
   const face = name => svg('0 0 50 50', faces[name] || '');
-  const band = o => `linear-gradient(90deg,${o.length > 2 ? Engine.KEYS.map(k => S[k].color).join(',') : `${S[o[0]].color} 50%,${S[o[1]].color} 50%`})`;
+  // ---- card pictures: every street has its own building ----
+  const O = 'stroke="#14292c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+  const box = (x, y, w, h, f, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${O}/>`;
+  const shp = (d, f) => `<path d="${d}" fill="${f}" ${O}/>`;
+  const dot = (x, y, r, f, line = O) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${line}/>`;
+  const pane = (x, y, on, w = 9, h = 11) => box(x, y, w, h, on ? '#ffe27a' : '#e8fbff', 1) + `<path d="M${x + w / 2} ${y}v${h}M${x} ${y + h / 2}h${w}" ${O} style="stroke-width:1.3"/>`;
+  const awning = (x, y, w, a, b) => Array.from({ length: 5 }, (_, i) => shp(`M${x + i * w / 5} ${y}h${w / 5}v7q${-w / 10} 6 ${-w / 5} 0z`, i % 2 ? b : a)).join('');
+  const tree = (x, y, f) => box(x - 1.5, y, 3, 12, '#7a4a22') + dot(x, y - 3, 8, f);
+  const scenes = {
+    marigold: (c, d, n) => shp('M22 72V38L50 14l28 24v34z', c) + shp('M16 41 50 11l34 30-5 5-29-25-29 25z', d) + dot(50, 34, 5, '#e8fbff') + pane(29, 47, n % 2) + pane(62, 47, 1) + box(44, 50, 12, 22, d, 2)
+      + [27, 33, 39, 61, 67, 73].map(x => dot(x, 62, 3, '#ff7a1a')).join('') + [8, 14, 86, 92].map(x => box(x - 2, 60, 4, 12, '#fff', 1)).join(''),
+    teapot: (c, d, n) => shp('M20 72V34h60v38z', c) + box(16, 29, 68, 7, d, 2) + shp('M38 28q-5-17 12-17t12 17z', '#fff') + shp('M61 17q9 0 6 8l-6 1', 'none') + shp('M38 21l-9-6 4 11 6 1', '#fff') + dot(50, 9, 2.5, d) + awning(20, 46, 60, '#fff', d) + pane(26, 57, 1, 14, 10) + pane(60, 57, n % 2, 14, 10) + box(45, 56, 10, 16, d, 2),
+    cinder: (c, d, n) => box(24, 10, 8, 26, d) + box(66, 4, 8, 30, d) + dot(30, 6, 4, '#fff') + dot(37, 2, 5, '#fff') + dot(72, 0, 4, '#fff') + shp('M18 72V38h10v-8h10v-8h24v8h10v8h10v34z', c) + ['24 44h8', '68 44h8', '46 30h8', '22 66h7', '71 66h7'].map(m => `<path d="M${m}" ${O}/>`).join('') + pane(35, 36, 1) + pane(56, 36, n % 2) + pane(26, 51, n > 1) + pane(65, 51, 1) + shp('M43 72V59q0-7 7-7t7 7v13z', d),
+    plum: (c, d, n) => shp('M42 72V36h42v36z', c) + shp('M38 36h50l-7-13H45z', d) + shp('M16 72V28h24v44z', c) + shp('M12 29 28 4l16 25z', d) + shp('M28 5V-4l9 3-9 4', '#ffd75e') + dot(28, 38, 5, n % 2 ? '#ffe27a' : '#e8fbff') + pane(23, 50, 1) + pane(48, 42, 1) + pane(68, 42, n > 1) + box(56, 53, 13, 19, d, 6),
+    lantern: (c, d, n) => shp('M10 66V32l14-12 14 12v34z', c) + shp('M38 66V24l13-14 13 14v42z', '#fff') + shp('M64 66V36h25v30z', c) + shp('M61 37l6-11h19l6 11z', d) + pane(20, 38, 1) + pane(47, 28, n % 2) + pane(47, 44, 1) + pane(72, 43, n > 1) + box(19, 54, 9, 12, d) + `<path d="M0 72q8-6 16 0t16 0 16 0 16 0 16 0 16 0 16 0V90H0z" fill="#2aa7d6" ${O}/>` + [8, 93].map(x => box(x - 1, 46, 2, 22, d) + dot(x, 43, 5, '#ffe27a')).join(''),
+    moss: (c, d, n) => tree(12, 58, c) + tree(90, 54, c) + shp('M24 72V44h52v28z', '#f3dcae') + shp('M16 47q8-32 34-32t34 32q-9 6-17 0-8 6-17 0-8 6-17 0-9 6-17 0z', c) + box(60, 10, 8, 14, d) + [34, 48, 62].map((x, i) => dot(x, 30 - (i === 1 ? 6 : 0), 2, '#fff')).join('') + pane(30, 53, 1) + pane(61, 53, n % 2) + box(44, 53, 12, 19, d, 3),
+    biscuit: (c, d, n) => box(66, 14, 9, 20, d) + shp('M18 72V32h64v40z', c) + box(14, 27, 72, 7, d, 2) + dot(44, 22, 13, '#e9b56e') + [[39, 18], [48, 17], [44, 25], [37, 25], [50, 25]].map(([x, y]) => dot(x, y, 1.6, d, '')).join('') + awning(18, 42, 64, '#fff', '#dd4033') + pane(24, 54, 1, 18, 12) + pane(64, 54, n % 2, 12, 12) + box(47, 53, 12, 19, d, 2),
+    flamingo: (c, d, n) => shp('M26 72V22h58v50z', c) + shp('M22 23q4-9 11-5 4-9 11-3 6-8 13-1 7-6 12 2 9-4 13 7z', '#fff') + pane(33, 30, 1) + pane(51, 30, n % 2) + pane(69, 30, 1) + box(26, 46, 58, 4, '#fff', 2) + awning(30, 52, 50, d, '#fff') + box(49, 61, 12, 11, d) + shp('M10 72q4-18 1-34h4q4 18 1 34z', '#a8703c') + ['M13 39Q2 30-3 40q9-3 16-1z', 'M13 39q9-11 17-2-9-1-17 2z', 'M13 39Q6 24-2 27q8 4 15 12z', 'M13 39q3-16 12-13-7 5-12 13z'].map(p => shp(p, '#3f9a5a')).join(''),
+  };
+  function scene(s, n = 0) {
+    const { color: c, dark: d } = S[s], tint = `color-mix(in srgb,${c} 26%,#fff)`;
+    return svg('0 -6 100 90', `<path d="M0-6h100v90H0z" fill="${tint}"/><circle cx="${n % 2 ? 14 : 86}" cy="10" r="9" fill="#ffd75e"/><path d="M0 60q25-14 50-4t50-4v32H0z" fill="${c}" opacity=".45"/><g ${n % 2 ? 'transform="matrix(-1 0 0 1 100 0)"' : ''}>${scenes[s](c, d, n)}</g><path d="M0 72h100v12H0z" fill="${s === 'lantern' ? 'none' : d}"/>`, 'preserveAspectRatio="xMidYMid slice"');
+  }
+  const HUE = { errand: '#1f9e8b', party: '#e0468f', debt: '#2f6fd6', burglar: '#7f8fd0', swap: '#7d4cc4', van: '#3b9440', goose: '#ff8b22', attic: '#b4512a', rush: '#d6323a' };
+  const NOTE = { 1: ['#7ccf9b', '#1c6b41'], 2: ['#8cc7f2', '#1b5387'], 3: ['#f5a9c4', '#8d2149'], 5: ['#c5a4ee', '#4d2584'] };
+  const first = s => S[s].name.split(' ')[0];
+  // Everything on a card is sized in em, and 1em is a tenth of the card's width.
   function card(c, { tag = 'div', cls = '', attr = '', street } = {}) {
-    let k = '', style = '', body;
-    if (!c) { k = 'back'; body = goose(); }
-    else if (c.kind === 'coin') { k = 'coin'; body = `<b>${c.v}</b>`; }
-    else {
-      let nm, art, tx;
-      if (c.kind === 'house') { nm = S[c.s].name; art = facade(c, c.s); tx = 'Rent ' + S[c.s].rent.join(', '); style = `--c:${S[c.s].color}`; }
-      else if (c.kind === 'wild') { nm = c.any ? 'Any street' : 'Two-way house'; art = facade(c, street); tx = c.any ? 'Fits all 8 streets' : c.opts.map(o => S[o].name.split(' ')[0]).join(' or '); style = `--c:#ffe9a8`; }
-      else if (c.kind === 'rent') { nm = 'Rent day'; art = pic('rent'); tx = c.any ? 'Any street, one rival' : c.opts.map(o => S[o].name.split(' ')[0]).join(' or '); style = `--c:#fff;border-image:${band(c.opts)} 1;border-width:3px 3px 9px`; }
-      else { nm = Engine.ACTS[c.a].name; art = pic(c.a); tx = Engine.ACTS[c.a].text; style = '--c:#cfe9e4'; }
-      body = `<span class="nm">${nm}</span><span class="val">${c.v}</span><span class="art">${art}</span><span class="tx">${tx}</span>`;
+    let k, style = '', body = '';
+    if (!c || !c.kind) { k = 'back'; body = `<span class="seal">${goose()}</span>`; }
+    else if (c.kind === 'coin') {
+      const [a, b] = NOTE[c.v]; k = 'coin'; style = `--c:${a};--d:${b}`;
+      body = `<span class="big">${c.v}</span><span class="stack">${'<i></i>'.repeat(c.v)}</span><span class="nm">${c.v === 1 ? 'Coin' : 'Coins'}</span>`;
+    } else if (c.kind === 'house') {
+      const h = S[c.s]; k = 'house'; style = `--c:${h.color};--d:${h.dark}`;
+      body = `<span class="art">${scene(c.s, c.n)}</span><span class="nm">${h.name}</span><span class="ladder">${h.rent.map((r, i) => `<i class="${i === h.size - 1 ? 'full' : ''}">${r}</i>`).join('')}</span>`;
+    } else if (c.kind === 'wild' && c.any) {
+      k = 'any'; style = '--c:#fff;--d:#14292c';
+      body = `<span class="stripes">${Engine.KEYS.map(s => `<i style="background:${S[s].color}"></i>`).join('')}</span><span class="medal">${svg('0 0 60 60', `<path d="M8 32 30 10l22 22v22H8z" fill="#fff" ${O}/><path d="M30 24l3.500 7.500 8 1-6 5.500 1.600 8-7.100-4-7.100 4 1.600-8-6-5.500 8-1z" fill="#ffd75e" ${O}/>`)}</span><span class="nm">Any street</span>`;
+    } else if (c.kind === 'wild') {
+      const [a, b] = street === c.opts[1] ? [c.opts[1], c.opts[0]] : c.opts; k = 'two'; style = `--c:${S[a].color};--d:${S[a].dark};--c2:${S[b].color};--d2:${S[b].dark}`;
+      body = `<span class="half">${scene(a, 0)}</span><span class="nm">${S[a].name}</span><span class="nm b">${S[b].name}</span><span class="half">${scene(b, 1)}</span>`;
+    } else if (c.kind === 'rent') {
+      k = 'rent'; const o = c.opts; style = `--d:#14292c;--bg:${c.any ? `conic-gradient(${Engine.KEYS.map((s, i) => `${S[s].color} ${i * 45}deg ${i * 45 + 45}deg`).join(',')})` : `linear-gradient(135deg,${S[o[0]].color} 50%,${S[o[1]].color} 50%)`}`;
+      body = `<span class="medal">${pic('rent')}</span><span class="nm">Rent day</span><span class="tx">${c.any ? 'Any street, one rival pays' : `${first(o[0])} or ${first(o[1])}, everyone pays`}</span>`;
+    } else {
+      k = 'act'; style = `--c:${HUE[c.a]};--d:#14292c`;
+      body = `<span class="medal">${pic(c.a)}</span><span class="nm">${Engine.ACTS[c.a].name}</span><span class="tx">${Engine.ACTS[c.a].text}</span>`;
     }
-    return `<${tag} class="card ${k} ${cls}" style="${style}" ${c ? `data-id="${c.id}" aria-label="${label(c)}"` : ''} ${attr}>${body}</${tag}>`;
+    const val = c && c.kind && c.kind !== 'coin' ? `<span class="val">${c.v}</span>` : c && c.kind ? `<span class="val">${c.v}</span>` : '';
+    return `<${tag} class="card ${k} ${cls}" style="${style}" ${c && c.kind ? `data-id="${c.id}" aria-label="${label(c)}"` : ''} ${attr}><span class="face">${body}</span>${val}</${tag}>`;
+  }
+  function about(c) {
+    if (c.kind === 'coin') return 'Bank it to pay rivals later.';
+    if (c.kind === 'house') return `Rent grows as you build: ${S[c.s].rent.join(', ')}.`;
+    if (c.kind === 'wild') return c.any ? 'Fits any street. Worth nothing as payment.' : `Counts for ${c.opts.map(o => S[o].name).join(' or ')}.`;
+    if (c.kind === 'rent') return c.any ? 'Pick any street you own. One rival pays its rent.' : `Every rival pays your rent for ${c.opts.map(o => S[o].name).join(' or ')}.`;
+    return Engine.ACTS[c.a].text;
+  }
+  // The town square everyone sits around.
+  function square() {
+    const roofs = Array.from({ length: 26 }, (_, i) => { const x = i * 62 - 6, h = 60 + (i * 37 % 50), s = Engine.KEYS[(i * 5) % 8]; return `<g opacity=".9"><path d="M${x} 330V${330 - h}l31-${20 + i % 3 * 8} 31 ${20 + i % 3 * 8}V330z" fill="${S[s].color}"/><path d="M${x} ${330 - h}l31-${20 + i % 3 * 8} 31 ${20 + i % 3 * 8}z" fill="${S[s].dark}"/><path d="M${x + 12} ${345 - h}h12v14h-12zM${x + 38} ${345 - h}h12v14h-12z" fill="#fff3c2"/></g>`; }).join('');
+    const cloud = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 30q-2-18 18-18 8-18 28-10 18-4 20 14 18 0 16 14z" fill="#fff" opacity=".85"/>`;
+    const ring = (rx, ry, w, f) => `<ellipse cx="800" cy="720" rx="${rx}" ry="${ry}" fill="${f}" stroke="#d9a866" stroke-width="${w}"/>`;
+    const spokes = Array.from({ length: 48 }, (_, i) => { const a = i * Math.PI / 24, r = i % 2 ? .62 : .3; return `<path d="M${800 + 1000 * r * Math.cos(a)} ${720 + 460 * r * Math.sin(a)}L${800 + 985 * Math.cos(a)} ${720 + 452 * Math.sin(a)}" stroke="#e0b475" stroke-width="4"/>`; }).join('');
+    return svg('0 0 1600 1000', `<path d="M0 0h1600v1000H0z" fill="#7fd3ea"/>${cloud(120, 60, 1.7)}${cloud(1180, 40, 2)}${cloud(700, 90, 1.2)}<path d="M0 260q400-90 800-20t800-10v300H0z" fill="#8ccf6a"/>${roofs}<path d="M0 322h1600v700H0z" fill="#6fb552"/><ellipse cx="800" cy="744" rx="1010" ry="470" fill="#a9713a"/>${ring(1000, 460, 10, '#f6d9a6')}${spokes}${ring(620, 285, 5, 'none')}${ring(300, 138, 5, '#fbe6bf')}`, 'preserveAspectRatio="xMidYMid slice"');
   }
   function label(c) {
     if (c.kind === 'coin') return `${c.v} coin${c.v > 1 ? 's' : ''}`;
@@ -67,5 +119,5 @@ const Art = (() => {
     for (let i = 0; i < 30; i++) { const s = Engine.KEYS[(i * 3) % 8]; h += `<g transform="translate(${i * 50} ${i % 3 * -2 + 8})">${facade({ kind: 'house', n: i * 7 % 4 }, s, i % 3 === 0).replace('<svg', '<svg width="50" height="70"')}</g>`; }
     return svg('0 0 1500 100', `<g>${h}</g><rect y="74" width="1500" height="26" fill="#14292c"/><rect y="74" width="1500" height="5" fill="#d9c7a0"/><g transform="translate(722 26)">${goose('width="62" height="62"')}</g>`, 'preserveAspectRatio="xMidYMax slice"');
   }
-  return { facade, goose, pic, face, card, label, terrace };
+  return { facade, goose, pic, face, card, label, about, square, terrace };
 })();

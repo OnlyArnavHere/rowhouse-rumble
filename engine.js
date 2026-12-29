@@ -317,7 +317,7 @@ const Engine = (() => {
     return JSON.parse(JSON.stringify({
       players: G.players.map((_, i) => G.players[(seat + i) % n]).map(({ name, face, hand, bank, st, attic, rung }, i) =>
         ({ name, face, bank, st, attic, rung, hand: i ? hand.map(() => ({ id: -1 })) : hand })),
-      deck: { length: G.deck.length }, discard: G.discard.slice(-1), turn: at(G.turn), left: G.left, rush: G.rush,
+      deck: { length: G.deck.length }, discard: G.discard.slice(-4), turn: at(G.turn), left: G.left, rush: G.rush,
       winner: G.winner === null ? null : at(G.winner), turns: G.turns,
     }));
   }
