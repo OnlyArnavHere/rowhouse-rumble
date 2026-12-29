@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rowhouse Rumble</title>
+<meta name="claude:search" content="Rowhouse Rumble is a quick card game against one to three computer rivals. Collect houses to finish three terraced streets, charge rent, steal houses and block attacks with a guard goose. Bright illustrated table on pond teal. A property set collection card game, playable on phone or desktop.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito+Sans:opsz,wght@6..12,600;6..12,800&display=swap">
+<style>
+:root{color-scheme:light;--pond:#17757c;--deep:#0c4c55;--paper:#fffaf0;--ink:#14292c;--beak:#ff8b22;--lamp:#ffd75e;--cw:92px;--lot:46px;--disp:'Bowlby One',Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--pond);color:var(--ink);font:600 16px/1.4 'Nunito Sans',system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:800 16px/1.15 'Nunito Sans',system-ui,sans-serif;color:var(--ink);background:var(--paper);border:0;border-radius:12px;min-height:44px;padding:9px 16px;cursor:pointer;box-shadow:0 4px 0 #0005}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
+button.go{background:var(--beak)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+h1,h2{font-family:var(--disp);font-weight:400;line-height:1.05;margin:0}
+svg{display:block}
+
+/* start screen */
+#home{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;background:#ffcf4a;overflow:auto;z-index:5}
+#home .top{padding:5vh 20px 24px;text-align:center;max-width:620px;margin-block:auto}
+#home h1{font-size:clamp(42px,11vw,84px);line-height:.95;color:#7c160e}
+#home p{font-size:18px;margin:14px auto 20px;max-width:32em}
+#home .rowed{display:flex;gap:10px 22px;justify-content:center;flex-wrap:wrap;margin-bottom:20px}
+fieldset{border:0;padding:0;margin:0;display:flex;align-items:center;gap:6px}
+legend{float:left;padding:0 6px 0 0;font-weight:800}
+fieldset label{position:relative;cursor:pointer}
+fieldset input{position:absolute;opacity:0;inset:0}
+fieldset span{display:grid;place-items:center;min-width:44px;height:44px;padding:0 13px;border-radius:12px;background:#ffe9a8;font-weight:800}
+fieldset input:checked+span{background:var(--ink);color:#fff}
+fieldset input:focus-visible+span{outline:3px solid #7c160e;outline-offset:2px}
+#home .go{font:400 24px/1 var(--disp);padding:17px 36px}
+#home .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#wins{display:block;min-height:1.4em;margin-top:14px}
+#terrace{flex:none;width:100%;height:clamp(130px,30vh,270px)}
+#terrace svg{width:100%;height:100%}
+
+input:not([type=radio]){font:800 16px 'Nunito Sans',system-ui,sans-serif;color:var(--ink);background:#fff6d6;border:2px solid var(--ink);border-radius:12px;height:48px;padding:0 14px}
+.names input{width:min(240px,100%)}
+#home #code{text-transform:uppercase;width:92px;height:auto}
+#home #start,#home #create{font-size:22px}
+#lobby{position:fixed;inset:0;overflow:auto;background:#ffcf4a;z-index:6;display:flex}
+#lobby .top{margin:auto;padding:24px 16px;width:min(560px,100%);text-align:center}
+#lobby h2{font-size:28px;color:#7c160e}
+#roomcode{font:400 clamp(60px,18vw,104px)/1.1 var(--disp)}
+#link{width:100%;text-align:center}
+#seats{display:grid;gap:8px;margin:16px 0}
+#seats div{display:flex;align-items:center;gap:12px;background:var(--deep);color:#fff;border-radius:14px;padding:8px 14px;min-height:56px;font-weight:800;text-align:left}
+#seats svg{width:40px;height:40px;flex:none}
+#seats small{margin-left:auto;font-weight:600;font-size:14px}
+#seats .free{background:none;border:2px dashed var(--deep);color:var(--ink)}
+#lobby .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#curtain{position:fixed;inset:0;z-index:45;background:var(--beak);display:grid;place-items:center;text-align:center;padding:20px}
+#curtain h2{font-size:clamp(34px,9vw,60px)}#curtain p{font-size:19px}#curtain .bird{width:170px;margin:auto}#curtain button{background:var(--paper);font-size:20px;padding:16px 28px}
+.rival .nick{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rival .who>span{min-width:0}
+
+/* table */
+#game{height:100vh;height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;max-width:1240px;margin:auto}
+#rivals{display:flex;gap:8px;padding:10px 10px 6px}
+.rival{flex:1;display:block;text-align:left;background:var(--deep);color:#fff;border-radius:16px;padding:8px 10px;box-shadow:none;min-height:104px;border:3px solid transparent}
+.rival.on,#mine.on{border-color:var(--lamp)}
+.rival .who{display:flex;align-items:center;gap:8px;font-size:16px}
+.rival .who svg{width:36px;height:36px;flex:none}
+.rival small{display:block;font-size:13px;font-weight:600;line-height:1.25}
+.minis{display:flex;flex-wrap:wrap;gap:4px 7px;margin-top:7px}
+.mini{display:flex;gap:1px;padding-bottom:2px;border-bottom:3px solid transparent}
+.mini i{width:10px;height:16px;border-radius:3px 3px 0 0;border:1.5px solid var(--c)}
+.mini i.f{background:var(--c)}
+.mini.done{border-color:var(--lamp)}
+#mid{display:flex;align-items:center;justify-content:center;gap:14px;padding:2px 12px;color:#fff}
+#msg{flex:1;max-width:520px;font-size:17px;font-weight:800;min-height:3em;display:flex;align-items:center}
+.pile{width:52px;height:72px;position:relative;flex:none}
+.pile .card{--cw:52px;font-size:0}
+.pile .card .nm,.pile .card .tx{display:none}.pile .card.coin b{position:static;padding:0;width:40px;height:40px;font-size:22px;line-height:34px;border-radius:50%;background:#fff3c2;color:#7a4c00}
+.pile>b{position:absolute;right:-7px;bottom:-5px;background:var(--ink);color:#fff;border-radius:9px;padding:1px 6px;font-size:13px}
+#tools{display:flex;gap:6px}
+#tools button{padding:0;width:44px;background:var(--deep);color:#fff;box-shadow:none;display:grid;place-items:center}
+#tools svg{width:22px;height:22px}
+#mine{overflow:auto;margin:6px 10px;border:3px solid transparent;border-radius:18px;background:#125f66;padding:10px 12px;color:#fff;display:flex;flex-wrap:wrap;gap:12px 20px;align-content:flex-start}
+#mine .empty{margin:auto;text-align:center;max-width:26em}
+.street{display:block}
+.lots{display:flex;border-bottom:5px solid #0a3b42;position:relative}
+.street.done .lots{border-color:var(--lamp)}
+.lot{width:var(--lot);height:calc(var(--lot)*1.4);padding:0;border-radius:0;background:none;box-shadow:none;min-height:0;display:block}
+.lot svg{width:100%;height:100%}
+.lot.gap{border:2px dashed #ffffff70;border-bottom:0;border-radius:8px 8px 0 0}
+button.lot.wild{outline:2px solid #fff;outline-offset:-2px;border-radius:4px}
+.street b{display:block;font-size:14px;line-height:1.25;margin-top:4px}
+.street span{font-size:13px;display:block;line-height:1.25}
+#bank{order:-1;flex:1 1 100%;display:flex;align-items:baseline;gap:7px}
+#bank b{font:400 24px/1 var(--disp);color:var(--lamp);display:block}
+#bank span{font-size:13px}
+
+/* hand */
+#foot{padding:0 10px 10px}
+#acts{display:flex;gap:8px;align-items:center;min-height:54px;padding:4px 0;flex-wrap:wrap;justify-content:center}
+#acts .hint{color:#fff;font-size:15px}
+#pips{display:flex;gap:4px;margin-right:4px}
+#pips i{width:15px;height:15px;border-radius:50%;border:2px solid var(--lamp)}
+#pips i.f{background:var(--lamp)}
+#bell{background:var(--lamp);animation:ring .5s infinite alternate}
+@keyframes ring{to{transform:rotate(-3deg) scale(1.06)}}
+#hand{display:flex;justify-content:center;padding-top:16px;height:calc(var(--cw)*1.42 + 20px)}
+#hand .card{flex:none;transition:transform .14s;cursor:pointer}
+#hand .card.sel{transform:translateY(-15px);outline:4px solid var(--lamp);z-index:2}
+#hand .card.no{filter:brightness(.72)}
+@media(hover:hover){#hand .card:hover{transform:translateY(-8px)}#hand .card.sel:hover{transform:translateY(-15px)}}
+
+.card{width:var(--cw);height:calc(var(--cw)*1.42);border-radius:10px;background:var(--paper);color:var(--ink);padding:0;border:3px solid var(--paper);box-shadow:-2px 2px 0 #0004;position:relative;overflow:hidden;display:flex;flex-direction:column;text-align:left;min-height:0}
+.card:active{transform:none;box-shadow:-2px 2px 0 #0004}
+.card .nm{font-size:12px;line-height:1.1;font-weight:800;padding:3px 4px 3px 23px;min-height:30px;display:flex;align-items:center;color:var(--t,#14292c);background:var(--c,#fff);border-radius:6px 6px 0 0}
+.card .val{position:absolute;left:1px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;line-height:20px;text-align:center;font-weight:800}
+.card .art{flex:1;display:grid;place-items:center;overflow:hidden}
+.card .art svg{height:100%;max-height:78px;width:100%}
+.card .tx{font-size:12px;line-height:1.12;text-align:center;padding:2px 3px 4px;font-weight:600}
+.card.coin{background:var(--lamp);align-items:center;justify-content:center}
+.card.coin b{font:400 38px/62px var(--disp);width:66px;height:66px;border-radius:50%;background:#fff3c2;border:3px solid #a86d00;color:#7a4c00;text-align:center}
+.card.back{background:var(--beak);display:grid;place-items:center}
+.card.back svg{width:80%}
+.fly{position:fixed!important;left:0;top:0;z-index:40;pointer-events:none;margin:0!important}
+
+/* dialogs */
+#veil{position:fixed;inset:0;background:#06282edd;z-index:20;display:grid;place-items:center;padding:12px;overflow:auto}
+#box{background:var(--paper);border-radius:22px;padding:20px;width:min(640px,100%);max-height:94dvh;overflow:auto;user-select:text}
+#box h2{font-size:25px;margin-bottom:8px}
+#box p{margin:6px 0 10px}
+#box .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+#box .picks{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+#box .picks .card{box-shadow:0 0 0 2px #14292c55}
+#box .picks .card.sel{box-shadow:0 0 0 5px var(--beak)}
+#box .grp{flex:1 1 100%;font-weight:800;margin-top:4px}
+#box .foe{display:flex;align-items:center;gap:10px;background:#d8eeea;box-shadow:none;text-align:left}
+#box .foe svg{width:40px;height:40px}
+#box .foe small{display:block;font-weight:600;font-size:14px}
+#box li{margin:5px 0}#box ul{padding-left:20px;margin:8px 0}
+.rents{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:5px 16px;margin:10px 0;font-size:15px}
+.rents div{border-left:14px solid var(--c);padding-left:8px}
+
+#splash{position:fixed;inset:0;z-index:50;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+#splash div{text-align:center;font:400 clamp(40px,11vw,96px)/1 var(--disp);color:#fff;-webkit-text-stroke:2px var(--ink);text-shadow:0 5px 0 var(--ink)}
+#splash svg{width:min(56vw,300px);margin:auto}
+#splash i{position:absolute;width:12px;height:18px;top:-20px}
+#catch{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:30;font:400 clamp(22px,6vw,34px)/1.1 var(--disp);padding:24px 30px;background:var(--beak);border:5px solid #fff}
+@media(min-width:900px) and (min-height:700px){:root{--lot:70px}.street b{font-size:16px}.street span{font-size:14px}}
+@media(max-width:620px){:root{--cw:80px;--lot:36px}#mine{gap:10px 14px;padding:8px}.rival{padding:6px 7px}.rival .who{gap:5px;font-size:14px}.rival .who svg{width:28px;height:28px}#mid{gap:9px;padding:2px 10px}#msg{font-size:15px}#tools{flex-direction:column}#tools button:nth-child(n+3){display:none}.card .nm{padding-left:21px}.card .tx{font-size:11px}#hand{padding-top:14px}}
+@media(max-height:640px){:root{--cw:78px;--lot:34px}.rival{min-height:0}.card .tx{font-size:11px}}
+@media(max-height:480px) and (min-width:600px){:root{--cw:66px;--lot:34px}#game{grid-template:auto minmax(0,1fr) auto/minmax(0,1.3fr) minmax(0,1fr)}#mine,#foot{grid-column:1/-1}#mine{margin:2px 10px;padding:4px 10px;gap:4px 16px}#rivals{padding:6px 0 2px 10px}.rival{padding:3px 8px}.rival .who svg{width:28px;height:28px}.minis{margin-top:3px}#tools{flex-direction:row}#tools button:nth-child(n+3){display:grid}#msg{font-size:14px}#acts{min-height:44px;padding:0;flex-wrap:nowrap}#foot{padding-bottom:4px}#hand .card .tx{display:none}#hand .card .nm{font-size:11px}}
+@media(prefers-reduced-motion:reduce){#bell{animation:none}#hand .card{transition:none}}
+</style>
+</head>
+<body>
+<main id="game" hidden>
+  <section id="rivals" aria-label="Rivals"></section>
+  <section id="mid">
+    <div class="pile" id="deck"></div><div class="pile" id="discard"></div>
+    <div id="msg" role="status" aria-live="polite"></div>
+    <div id="tools">
+      <button id="help" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M7 8a5 5 0 1 1 7 4.5q-2 1-2 3M12 20v.1"/></svg></button>
+      <button id="leave" aria-label="Back to start screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12 12 4l9 8M6 11v9h12v-9"/></svg></button>
+      <button id="mute" aria-label="Sound" aria-pressed="true"></button>
+    </div>
+  </section>
+  <section id="mine" aria-label="Your streets"></section>
+  <section id="foot"><div id="acts"></div><div id="hand" aria-label="Your hand"></div></section>
+</main>
+<div id="home">
+  <div class="top">
+    <h1>Rowhouse Rumble</h1>
+    <p>Finish three streets before your neighbours do. Charge them rent, pinch their houses, and keep a goose handy.</p>
+    <div class="rowed"><fieldset id="modes" aria-label="Game type"><label><input type="radio" name="mode" value="solo" checked><span>Computer</span></label><label><input type="radio" name="mode" value="pass"><span>Pass and play</span></label><label><input type="radio" name="mode" value="online"><span>Online</span></label></fieldset></div>
+    <div class="rowed names" data-mode="pass" hidden><input id="p1" maxlength="12" aria-label="Player 1 name" placeholder="Player 1"><input id="p2" maxlength="12" aria-label="Player 2 name" placeholder="Player 2"><input id="p3" maxlength="12" aria-label="Player 3 name" placeholder="Player 3 (optional)"><input id="p4" maxlength="12" aria-label="Player 4 name" placeholder="Player 4 (optional)"></div>
+    <div data-mode="online" hidden>
+      <div class="rowed names"><input id="myname" maxlength="12" aria-label="Your name" placeholder="Your name"></div>
+      <div class="btns"><button class="go" id="create">Create a room</button><input id="code" maxlength="4" size="6" aria-label="Room code" placeholder="Code" autocapitalize="characters" autocomplete="off"><button id="join">Join</button><button id="rejoin" hidden></button></div>
+      <p id="netmsg" role="status"></p>
+    </div>
+    <div class="rowed" data-mode="solo">
+      <fieldset><legend>Rivals</legend><label><input type="radio" name="n" value="1"><span>1</span></label><label><input type="radio" name="n" value="2" checked><span>2</span></label><label><input type="radio" name="n" value="3"><span>3</span></label></fieldset>
+      <fieldset><legend>Level</legend><label><input type="radio" name="lv" value="easy" checked><span>Easy</span></label><label><input type="radio" name="lv" value="sharp"><span>Sharp</span></label></fieldset>
+    </div>
+    <div class="btns"><button class="go" id="start">Deal me in</button><button id="resume" hidden>Continue game</button><button id="rules">How to play</button><button id="hush"></button></div>
+    <small id="wins"></small>
+  </div>
+  <div id="terrace" aria-hidden="true"></div>
+</div>
+<div id="lobby" hidden><div class="top"><h2>Your room</h2><div id="roomcode"></div><p id="sharing"></p><input id="link" readonly aria-label="Link for friends"><div id="seats"></div><div class="btns" id="lobbybtns"></div><p id="lobbymsg" role="status"></p></div></div>
+<div id="curtain" hidden><div><div class="bird"></div><h2></h2><p></p><button class="go"></button></div></div>
+<div id="veil" hidden><div id="box" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<div id="splash" aria-hidden="true"></div>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
